@@ -21,7 +21,7 @@ export default async function EditarEventoModal({
 
   const { data: evento } = await supabase
     .from("events")
-    .select("id, name, date, time, group_id, liturgical_name, liturgical_color, ministerio_id")
+    .select("id, name, date, time, group_id, liturgical_name, liturgical_color, ministerio_id, visible")
     .eq("id", id)
     .single();
 
@@ -49,7 +49,7 @@ export default async function EditarEventoModal({
     }
   }
 
-  const eventoComMin = evento as typeof evento & { ministerio_id?: string | null };
+  const eventoComMin = evento as typeof evento & { ministerio_id?: string | null; visible: boolean };
 
   return (
     <Modal title="Editar evento">
@@ -62,6 +62,7 @@ export default async function EditarEventoModal({
         liturgicalNameInicial={evento.liturgical_name}
         liturgicalColorInicial={evento.liturgical_color}
         ministerioIdInicial={eventoComMin.ministerio_id ?? null}
+        visibleInicial={eventoComMin.visible ?? true}
         grupos={grupos ?? []}
         ministeriosPorGrupo={ministeriosPorGrupo}
         podeGerenciarMinisterios={podeGerenciarMinisterios}

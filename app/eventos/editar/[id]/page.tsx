@@ -20,7 +20,7 @@ export default async function EditarEventoPage({
 
   const { data: evento } = await supabase
     .from("events")
-    .select("id, name, date, time, group_id, liturgical_name, liturgical_color, ministerio_id, observacoes")
+    .select("id, name, date, time, group_id, liturgical_name, liturgical_color, ministerio_id, observacoes, visible")
     .eq("id", id)
     .single();
 
@@ -51,7 +51,7 @@ export default async function EditarEventoPage({
     }
   }
 
-  const eventoComExt = evento as typeof evento & { ministerio_id?: string | null; observacoes?: string | null };
+  const eventoComExt = evento as typeof evento & { ministerio_id?: string | null; observacoes?: string | null; visible: boolean };
 
   return (
     <>
@@ -67,6 +67,7 @@ export default async function EditarEventoPage({
           liturgicalColorInicial={evento.liturgical_color}
           ministerioIdInicial={eventoComExt.ministerio_id ?? null}
           observacoesInicial={eventoComExt.observacoes ?? null}
+          visibleInicial={eventoComExt.visible ?? true}
           grupos={gruposResult.data ?? []}
           ministeriosPorGrupo={ministeriosPorGrupo}
           podeGerenciarMinisterios={podeGerenciarMinisterios}

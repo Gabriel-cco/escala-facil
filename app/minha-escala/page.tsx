@@ -112,6 +112,7 @@ export default async function MinhaEscalaPage({
       )
     `)
     .eq("group_id", groupId)
+    .eq("visible", true)
     .gte("date", firstDay)
     .lte("date", lastDay)
     .order("date", { ascending: true })

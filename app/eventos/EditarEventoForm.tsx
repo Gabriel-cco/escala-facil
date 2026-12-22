@@ -27,6 +27,7 @@ export default function EditarEventoForm({
   liturgicalColorInicial,
   ministerioIdInicial,
   observacoesInicial,
+  visibleInicial,
   grupos,
   ministeriosPorGrupo,
   podeGerenciarMinisterios,
@@ -41,6 +42,7 @@ export default function EditarEventoForm({
   liturgicalColorInicial: string | null;
   ministerioIdInicial: string | null;
   observacoesInicial?: string | null;
+  visibleInicial: boolean;
   grupos: Grupo[];
   ministeriosPorGrupo: Record<string, Ministerio[]>;
   podeGerenciarMinisterios: boolean;
@@ -65,6 +67,7 @@ export default function EditarEventoForm({
   const [criandoMin, setCriandoMin] = useState(false);
   const [observacoes, setObservacoes] = useState(observacoesInicial ?? "");
   const [avisarEscalados, setAvisarEscalados] = useState(false);
+  const [visible, setVisible] = useState(visibleInicial);
   const [sugestaoIA, setSugestaoIA] = useState("");
   const [carregandoIA, setCarregandoIA] = useState(false);
   const [erroIA, setErroIA] = useState("");
@@ -167,6 +170,7 @@ export default function EditarEventoForm({
         liturgical_color: liturgicalColor,
         ministerio_id: ministerioId || null,
         observacoes: observacoes.trim() || null,
+        visible,
       })
       .eq("id", id);
     if (error) {
@@ -416,6 +420,16 @@ export default function EditarEventoForm({
           a data mudar — edite se quiser personalizar.
         </p>
       </div>
+
+      <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
+        <input
+          type="checkbox"
+          checked={visible}
+          onChange={(e) => setVisible(e.target.checked)}
+          className="h-4 w-4 rounded accent-primary"
+        />
+        Visível para os membros
+      </label>
 
       {erro && <p className="text-[13px] text-danger">{erro}</p>}
 

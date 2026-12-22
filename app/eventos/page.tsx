@@ -140,13 +140,14 @@ export default async function EventosPage({
   const mesAtual = `${agora.getFullYear()}-${String(agora.getMonth() + 1).padStart(2, "0")}`;
 
   const selectStr =
-    "id, name, date, time, group_id, liturgical_name, liturgical_color, ministerio_id, ministerio:ministerios(name), groups(name)";
+    "id, name, date, time, group_id, liturgical_name, liturgical_color, ministerio_id, visible, ministerio:ministerios(name), groups(name)";
 
   // ── Vista Calendário: carrega todos os eventos sem paginação ─────────────
   if (vistaCalendario) {
     let calQuery = supabase.from("events").select(selectStr).order("date").order("time");
     if (activeGroupId) calQuery = calQuery.eq("group_id", activeGroupId);
     else if (grupoFiltro) calQuery = calQuery.eq("group_id", grupoFiltro);
+    if (perfil === "member") calQuery = calQuery.eq("visible", true);
 
     const { data: eventos, error } = await calQuery;
     const todos = eventos ?? [];
@@ -234,6 +235,7 @@ export default async function EventosPage({
 
   if (activeGroupId) listQuery = listQuery.eq("group_id", activeGroupId);
   else if (grupoFiltro) listQuery = listQuery.eq("group_id", grupoFiltro);
+  if (perfil === "member") listQuery = listQuery.eq("visible", true);
 
   if (!mesFiltro && !mostrarPassados) {
     listQuery = listQuery.gte("date", hojeStr);
@@ -254,6 +256,7 @@ export default async function EventosPage({
     liturgical_name: string | null;
     liturgical_color: string | null;
     ministerio_id: string | null;
+    visible: boolean;
     ministerio: { name: string }[] | { name: string } | null;
     groups: { name: string }[] | { name: string } | null;
   };
@@ -382,6 +385,9 @@ export default async function EventosPage({
           <div className="flex items-center gap-1.5">
             <LiturgicalDot color={evento.liturgical_color} />
             <span className="truncate text-[15px] font-semibold text-ink">{evento.name}</span>
+            {podeGerenciar && !evento.visible && (
+              <span className="flex-none rounded-full bg-black/[0.06] px-2 py-0.5 text-[10.5px] font-semibold text-ink-soft">Oculto</span>
+            )}
           </div>
           <div className="flex min-w-0 items-center gap-1 text-[12.5px] text-muted">
             <span className="flex-none">{rotuloHora(evento.time)}</span>

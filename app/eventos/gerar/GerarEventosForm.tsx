@@ -95,7 +95,9 @@ export default function GerarEventosForm({
   accountId: string;
   tiposPorGrupo?: Record<string, EventType[]>;
 }) {
-  const [step, setStep] = useState<"configurar" | "preview">("configurar");
+  const [step, setStep] = useState<"configurar" | "preview" | "conclusao">("configurar");
+  const [mesGerado, setMesGerado] = useState<{ mes: string; count: number; grupoId: string } | null>(null);
+  const [publicando, setPublicando] = useState(false);
   const [mesAno, setMesAno] = useState(proxMes);
   const [grupoId, setGrupoId] = useState(
     grupoIdInicial ?? (grupos.length === 1 ? grupos[0].id : "")
@@ -362,6 +364,7 @@ export default function GerarEventosForm({
           group_id: e.grupoId,
           liturgical_name: e.liturgicalName,
           liturgical_color: e.liturgicalColor,
+          visible: false,
         }))
       )
       .select("id");
@@ -397,9 +400,17 @@ export default function GerarEventosForm({
       }
     }
 
+    // Registra (ou atualiza) o mês como gerado, em rascunho por padrão.
+    const [ano, mes] = mesAno.split("-").map(Number);
+    await supabase.from("generated_months").upsert(
+      { group_id: grupoId, year: ano, month: mes, generated_by: accountId, published: false },
+      { onConflict: "group_id,year,month" }
+    );
+
     logAccess(accountId, "gerar_escala_mes", { group_id: grupoId, mes: mesAno, count: selecionados.length });
-    router.push(grupoId ? `/eventos?grupo=${grupoId}` : "/eventos");
-    router.refresh();
+    setMesGerado({ mes: mesAno, count: selecionados.length, grupoId });
+    setStep("conclusao");
+    setCarregando(false);
   }
 
   /* ── Passo 1: Configurar ─────────────────────────────────────────────── */
@@ -743,6 +754,65 @@ export default function GerarEventosForm({
   }
 
   /* ── Passo 2: Preview ────────────────────────────────────────────────── */
+  async function publicarMes() {
+    if (!mesGerado || publicando) return;
+    setPublicando(true);
+    const supabase = createClient();
+    const [ano, mes] = mesGerado.mes.split("-").map(Number);
+    const primeiroDia = `${ano}-${String(mes).padStart(2, "0")}-01`;
+    const diasNoMes = new Date(ano, mes, 0).getDate();
+    const ultimoDia = `${ano}-${String(mes).padStart(2, "0")}-${String(diasNoMes).padStart(2, "0")}`;
+    await Promise.all([
+      supabase.from("events").update({ visible: true })
+        .eq("group_id", mesGerado.grupoId)
+        .gte("date", primeiroDia)
+        .lte("date", ultimoDia),
+      supabase.from("generated_months").update({ published: true })
+        .eq("group_id", mesGerado.grupoId)
+        .eq("year", ano)
+        .eq("month", mes),
+    ]);
+    setPublicando(false);
+    router.push(mesGerado.grupoId ? `/eventos?grupo=${mesGerado.grupoId}` : "/eventos");
+    router.refresh();
+  }
+
+  /* ── Passo 3: Conclusão ──────────────────────────────────────────────── */
+  if (step === "conclusao" && mesGerado) {
+    return (
+      <div className="flex flex-col gap-5">
+        <div className="rounded-[16px] border border-black/[0.07] bg-paper px-5 py-5">
+          <div className="mb-1 text-[16px] font-semibold text-ink">
+            {mesGerado.count} evento{mesGerado.count !== 1 ? "s" : ""} criado{mesGerado.count !== 1 ? "s" : ""}
+          </div>
+          <div className="text-[13px] text-muted">
+            Os eventos foram salvos como rascunho e ainda não estão visíveis para os membros.
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3">
+          <button
+            onClick={publicarMes}
+            disabled={publicando}
+            className="w-full rounded-2xl bg-primary py-4 text-[15px] font-semibold text-paper transition-opacity disabled:opacity-40 md:rounded-[11px] md:py-3 md:text-[14px]"
+          >
+            {publicando ? "Publicando..." : "Publicar agora para os membros"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              router.push(mesGerado.grupoId ? `/eventos?grupo=${mesGerado.grupoId}` : "/eventos");
+              router.refresh();
+            }}
+            className="w-full rounded-2xl border border-black/10 py-4 text-[15px] font-semibold text-ink md:rounded-[11px] md:py-3 md:text-[14px]"
+          >
+            Manter como rascunho e ir para eventos
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   const nSel = selecionados.length;
   const todosJaExistem = novos.length === 0 && previewEventos.length > 0;
 

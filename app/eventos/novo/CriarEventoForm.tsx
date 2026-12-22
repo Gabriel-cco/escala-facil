@@ -56,6 +56,7 @@ export default function CriarEventoForm({
   const [criandoMin, setCriandoMin] = useState(false);
   const [observacoes, setObservacoes] = useState("");
   const [avisarEscalados, setAvisarEscalados] = useState(false);
+  const [visible, setVisible] = useState(true);
   const [sugestaoIA, setSugestaoIA] = useState("");
   const [carregandoIA, setCarregandoIA] = useState(false);
   const [erroIA, setErroIA] = useState("");
@@ -175,6 +176,7 @@ export default function CriarEventoForm({
       ministerio_id: grupoIdUnico === gid ? (ministerioId || null) : null,
       event_type_id: grupoIdUnico === gid ? (tipoId || null) : null,
       observacoes: observacoes.trim() || null,
+      visible,
     }));
 
     const supabase = createClient();
@@ -511,6 +513,16 @@ export default function CriarEventoForm({
           </>
         )}
       </div>
+
+      <label className="flex cursor-pointer items-center gap-2 text-[13px] text-ink-soft">
+        <input
+          type="checkbox"
+          checked={visible}
+          onChange={(e) => setVisible(e.target.checked)}
+          className="h-4 w-4 rounded accent-primary"
+        />
+        Tornar visível imediatamente para os membros
+      </label>
 
       {erro && <p className="text-[13px] text-danger">{erro}</p>}
 

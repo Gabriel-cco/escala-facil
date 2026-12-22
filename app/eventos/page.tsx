@@ -10,6 +10,7 @@ import ScrollToEvento from "./ScrollToEvento";
 import MembroSelect from "./MembroSelect";
 import EventosHeader from "./EventosHeader";
 import { Paginacao } from "../components/Paginacao";
+import VisibilidadeEscalaButton, { type MesVisibilidade } from "./VisibilidadeEscalaButton";
 
 const PP_DEFAULT = 10;
 
@@ -93,6 +94,34 @@ export default async function EventosPage({
         })
       );
       eventIdsParaMembro = memAtrib.map((a) => a.event_id);
+    }
+  }
+
+  // Meses com eventos (mês atual + futuros) para o controle de visibilidade
+  const mesesVisibilidade: MesVisibilidade[] = [];
+  const grupoEfetivoVis = activeGroupId ?? grupoFiltro;
+  if (podeGerenciar && grupoEfetivoVis) {
+    const agora2 = new Date();
+    const primeiroDiaMesAtual = `${agora2.getFullYear()}-${String(agora2.getMonth() + 1).padStart(2, "0")}-01`;
+    const { data: eventosVis } = await supabase
+      .from("events")
+      .select("date, visible")
+      .eq("group_id", grupoEfetivoVis)
+      .gte("date", primeiroDiaMesAtual)
+      .order("date");
+    const mapaVis = new Map<string, boolean>();
+    for (const e of eventosVis ?? []) {
+      const chave = chaveMes(e.date);
+      const atual = mapaVis.get(chave);
+      mapaVis.set(chave, atual === undefined ? e.visible : atual && e.visible);
+    }
+    for (const [chave, todosVisiveis] of mapaVis) {
+      mesesVisibilidade.push({
+        chave,
+        rotulo: rotuloMes(`${chave}-01`),
+        todosVisiveis,
+        grupoId: grupoEfetivoVis,
+      });
     }
   }
 
@@ -488,6 +517,9 @@ export default async function EventosPage({
 
             {membrosParaFiltro.length > 0 && (
               <MembroSelect membros={membrosParaFiltro} membroId={membroFiltro} />
+            )}
+            {mesesVisibilidade.length > 0 && (
+              <VisibilidadeEscalaButton meses={mesesVisibilidade} />
             )}
           </div>
         )}
